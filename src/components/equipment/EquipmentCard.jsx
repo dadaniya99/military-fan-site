@@ -1,6 +1,4 @@
 import { useAuthStore } from '@/store/authStore'
-import j20Image from '../../../pics/歼20-2.jpeg'
-import fujianImage from '../../../pics/福建舰02.jpg'
 
 /**
  * EquipmentCard 组件 - 装备卡片
@@ -19,16 +17,8 @@ import fujianImage from '../../../pics/福建舰02.jpg'
  */
 function EquipmentCard({ equipment, onClick, isDragging = false, dragHandleProps }) {
   const { isAdmin } = useAuthStore()
-  const { name, summary, thumbnail_url } = equipment
-
-  // 根据装备名称返回对应的本地展示图片（如果有）
-  const getCardImage = () => {
-    if (name === '歼-20') return j20Image
-    if (name === '福建舰') return fujianImage
-    return thumbnail_url
-  }
-
-  const cardImage = getCardImage()
+  const { name, summary, thumbnail_url, is_featured } = equipment
+  const cardImage = thumbnail_url
 
   return (
     <div
@@ -37,16 +27,21 @@ function EquipmentCard({ equipment, onClick, isDragging = false, dragHandleProps
         isDragging ? 'opacity-50' : ''
       }`}
     >
-      {/* 管理员模式：拖动手柄 */}
+      {/* 管理员模式：精选标记 + 拖动手柄 */}
       {isAdmin && (
-        <div
-          {...(dragHandleProps || {})}
-          className="absolute top-2 right-2 text-white/80 hover:text-white z-10 bg-black/30 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm cursor-move"
-          onClick={(e) => {
-            e.stopPropagation() // 阻止点击事件冒泡，避免触发卡片点击
-          }}
-        >
-          ☰
+        <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
+          {is_featured && (
+            <span className="bg-yellow-400 text-yellow-900 text-xs px-2 py-1 rounded-full font-medium shadow-sm">
+              ⭐ 精选
+            </span>
+          )}
+          <div
+            {...(dragHandleProps || {})}
+            className="text-white/80 hover:text-white bg-black/30 rounded-full w-8 h-8 flex items-center justify-center backdrop-blur-sm cursor-move"
+            onClick={(e) => e.stopPropagation()}
+          >
+            ☰
+          </div>
         </div>
       )}
 

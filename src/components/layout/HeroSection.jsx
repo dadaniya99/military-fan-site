@@ -2,18 +2,15 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/services/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
-import j20Image from '../../../pics/歼20-2.jpeg'
-import fujianImage from '../../../pics/福建舰02.jpg'
-
 /**
  * HeroSection 组件 - Hero大图区
- * 
+ *
  * 功能：
- * 1. 显示精选装备的大图
+ * 1. 显示精选装备的大图（is_featured=true）
  * 2. 底部渐变蒙层叠加文字
  * 3. 左右切换箭头（手动切换）
- * 4. 自动轮播（每15秒切换）
- * 5. 默认显示福建舰
+ * 4. 自动轮播（每5秒切换）
+ * 5. 管理员可在添加/编辑装备时勾选「设为精选装备」
  */
 function HeroSection() {
   const navigate = useNavigate()
@@ -21,34 +18,22 @@ function HeroSection() {
   const [equipments, setEquipments] = useState([])
   const [loading, setLoading] = useState(true)
 
-  // 精选装备名称列表（默认第一个是福建舰）
-  const FEATURED_EQUIPMENT_NAMES = [
-    '福建舰',
-    '歼-20',
-    '055型驱逐舰',
-    '东风-41',
-  ]
-
-  // 获取所有精选装备数据
+  // 获取精选装备（is_featured=true），按 order 排序
   useEffect(() => {
     async function fetchFeaturedEquipments() {
       try {
         const { data, error } = await supabase
           .from('equipments')
           .select('*')
-          .in('name', FEATURED_EQUIPMENT_NAMES)
+          .eq('is_featured', true)
+          .order('order', { ascending: true })
 
         if (error) {
           console.error('获取精选装备失败:', error)
           return
         }
 
-        // 按照FEATURED_EQUIPMENT_NAMES的顺序排序
-        const sortedData = FEATURED_EQUIPMENT_NAMES
-          .map((name) => data.find((eq) => eq.name === name))
-          .filter(Boolean)
-
-        setEquipments(sortedData.length > 0 ? sortedData : data || [])
+        setEquipments(data || [])
       } catch (err) {
         console.error('获取精选装备出错:', err)
       } finally {
@@ -65,7 +50,7 @@ function HeroSection() {
 
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % equipments.length)
-    }, 15000) // 15秒
+    }, 5000) // 5秒
 
     return () => clearInterval(timer)
   }, [equipments.length])
@@ -107,15 +92,7 @@ function HeroSection() {
 
   const currentEquipment = equipments[currentIndex]
 
-  // 根据装备名称返回对应的本地展示图片（如果有）
-  const getHeroImage = (equipment) => {
-    if (!equipment) return null
-    if (equipment.name === '歼-20') return j20Image
-    if (equipment.name === '福建舰') return fujianImage
-    return equipment.thumbnail_url
-  }
-
-  const heroImage = getHeroImage(currentEquipment)
+  const heroImage = currentEquipment?.thumbnail_url || null
 
   return (
     <div className="relative h-full rounded-l-lg overflow-hidden shadow-lg">

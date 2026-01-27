@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import ReactMarkdown from 'react-markdown'
 import { supabase } from '@/services/supabase'
-import { COLORS } from '@/utils/constants'
-import j20Image from '../../../pics/歼20-2.jpeg'
-import fujianImage from '../../../pics/福建舰02.jpg'
+import { useAuthStore } from '@/store/authStore'
 
 /**
  * EquipmentDetail 组件 - 装备详情页
@@ -21,6 +18,7 @@ import fujianImage from '../../../pics/福建舰02.jpg'
 function EquipmentDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isAdmin = useAuthStore((s) => s.isAdmin)
   
   // 状态管理
   const [equipment, setEquipment] = useState(null)
@@ -65,9 +63,13 @@ function EquipmentDetail() {
     }
   }, [id])
 
-  // 返回列表
+  // 返回列表：按装备所属军种跳到对应 tab 列表，避免从编辑页保存后 -1 回到编辑页
   const handleBack = () => {
-    navigate(-1)
+    if (equipment?.tab) {
+      navigate(`/${equipment.tab}`)
+    } else {
+      navigate(-1)
+    }
   }
 
   // 根据装备所属军种获取主题色
@@ -83,13 +85,8 @@ function EquipmentDetail() {
 
   const tabColors = getTabColors()
 
-  // 详情页顶部大图：优先使用本地示例图，其次使用后端 thumbnail_url
-  const getDetailImage = () => {
-    if (!equipment) return null
-    if (equipment.name === '歼-20') return j20Image
-    if (equipment.name === '福建舰') return fujianImage
-    return equipment.thumbnail_url
-  }
+  // 详情页顶部大图：使用后端 thumbnail_url（不再写死本地图，编辑后上传的新缩略图会正确展示）
+  const getDetailImage = () => equipment?.thumbnail_url || null
 
   // 加载中状态
   if (loading) {
@@ -122,9 +119,9 @@ function EquipmentDetail() {
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.3 }}
     >
-      {/* 固定在顶部的返回按钮 */}
+      {/* 固定在顶部的返回与编辑 */}
       <div className="sticky top-0 bg-white border-b z-10 px-4 py-3 shadow-sm">
-        <div className="container mx-auto">
+        <div className="container mx-auto flex items-center justify-between">
           <button
             onClick={handleBack}
             className="flex items-center text-gray-700 hover:text-military-green transition-colors"
@@ -132,6 +129,14 @@ function EquipmentDetail() {
             <span className="mr-2 text-lg">←</span>
             <span>返回列表</span>
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => navigate(`/equipment/${id}/edit`)}
+              className="px-4 py-2 bg-military-green text-white rounded-lg hover:opacity-90 transition-opacity text-sm font-medium"
+            >
+              ✏️ 编辑装备
+            </button>
+          )}
         </div>
       </div>
 
@@ -208,7 +213,7 @@ function EquipmentDetail() {
             </motion.div>
           )}
 
-          {/* 详细介绍（Markdown渲染） */}
+          {/* 详细介绍（HTML渲染） */}
           <motion.div
             className="bg-white rounded-lg p-6 mb-6 border border-gray-200"
             initial={{ opacity: 0, y: 10 }}
@@ -216,41 +221,12 @@ function EquipmentDetail() {
             transition={{ duration: 0.3, delay: 0.4 }}
           >
             <h2 className="text-xl font-bold mb-4 text-gray-800">📖 详细介绍</h2>
-            <div className="prose prose-gray max-w-none">
-              <ReactMarkdown
-                components={{
-                  // 自定义 Markdown 渲染样式
-                  h1: ({ children }) => <h1 className="text-2xl font-bold mt-6 mb-3">{children}</h1>,
-                  h2: ({ children }) => <h2 className="text-xl font-bold mt-5 mb-2">{children}</h2>,
-                  h3: ({ children }) => <h3 className="text-lg font-bold mt-4 mb-2">{children}</h3>,
-                  p: ({ children }) => <p className="mb-4 leading-relaxed text-gray-700">{children}</p>,
-                  ul: ({ children }) => <ul className="list-disc pl-6 mb-4 space-y-1">{children}</ul>,
-                  ol: ({ children }) => <ol className="list-decimal pl-6 mb-4 space-y-1">{children}</ol>,
-                  li: ({ children }) => <li className="text-gray-700">{children}</li>,
-                  blockquote: ({ children }) => (
-                    <blockquote className="border-l-4 border-gray-300 pl-4 italic text-gray-600 my-4">
-                      {children}
-                    </blockquote>
-                  ),
-                  a: ({ href, children }) => (
-                    <a href={href} className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">
-                      {children}
-                    </a>
-                  ),
-                  img: ({ src, alt }) => (
-                    <img src={src} alt={alt} className="rounded-lg my-4 max-w-full h-auto" loading="lazy" />
-                  ),
-                  code: ({ children }) => (
-                    <code className="bg-gray-100 px-1 py-0.5 rounded text-sm">{children}</code>
-                  ),
-                  pre: ({ children }) => (
-                    <pre className="bg-gray-100 p-4 rounded-lg overflow-x-auto my-4">{children}</pre>
-                  ),
-                }}
-              >
-                {equipment?.content || '暂无详细介绍'}
-              </ReactMarkdown>
-            </div>
+            <div 
+              className="prose prose-gray max-w-none"
+              dangerouslySetInnerHTML={{ 
+                __html: equipment?.content || '<p>暂无详细介绍</p>' 
+              }}
+            />
           </motion.div>
 
           {/* 参数对比卡片（可选，有数据时才显示） */}

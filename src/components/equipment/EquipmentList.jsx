@@ -67,7 +67,7 @@ function EquipmentList({ tab, searchQuery = '', animationKey }) {
         // 构建查询 - 包含order字段以便调试
         let query = supabase
           .from('equipments')
-          .select('id, name, summary, thumbnail_url, tags, order')
+          .select('id, name, summary, thumbnail_url, tags, order, is_featured')
           .eq('tab', tab)
           .order('order', { ascending: true })
 

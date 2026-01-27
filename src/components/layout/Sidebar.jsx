@@ -9,7 +9,7 @@
  */
 function Sidebar() {
   return (
-    <aside className="md:w-[30%] flex flex-col flex-1">
+    <aside className="md:w-[30%] flex flex-col">
       {/* 上半部分 - AI小助手占位 */}
       <div className="flex-1 bg-blue-50 border border-gray-200 rounded-lg p-5 mb-4">
         <h3 className="font-bold text-gray-700 mb-3">

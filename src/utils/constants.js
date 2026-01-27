@@ -1,9 +1,9 @@
 // 标签页配置
 export const TABS = [
-  { id: 'navy', name: '海军', path: '/navy', color: 'navy' },
-  { id: 'air-force', name: '空军', path: '/air-force', color: 'airforce' },
-  { id: 'army', name: '陆军', path: '/army', color: 'army' },
-  { id: 'rocket-force', name: '火箭军', path: '/rocket-force', color: 'rocket' },
+  { id: 'navy', name: '海军', path: '/navy', color: 'navy', icon: '🚢' },
+  { id: 'air-force', name: '空军', path: '/air-force', color: 'airforce', icon: '✈️' },
+  { id: 'army', name: '陆军', path: '/army', color: 'army', icon: '🎖️' },
+  { id: 'rocket-force', name: '火箭军', path: '/rocket-force', color: 'rocket', icon: '🚀' },
 ]
 
 // 默认标签页

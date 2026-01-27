@@ -20,18 +20,18 @@ import liaoningImage from '../../../pics/辽宁舰.jpeg'
 
 /**
  * EquipmentList 组件 - 装备列表
- * 
+ *
  * 功能：
- * 1. 从 Supabase 获取指定标签页的装备数据
+ * 1. 从 Supabase 获取装备数据：无搜索时仅当前标签页，搜索≥2字时跨所有标签页
  * 2. 单列纵向布局展示装备卡片
- * 3. 支持搜索过滤
+ * 3. 支持搜索（名称、简介），跨海军/空军/陆军/火箭军
  * 4. 处理加载、错误、空数据状态
- * 5. 标签页切换fade动画
- * 
+ * 5. 标签页切换 fade 动画；跨标签搜索时禁用拖动排序
+ *
  * @param {Object} props
- * @param {string} props.tab - 当前标签页类型 ('navy' | 'air-force' | 'army' | 'rocket-force')
- * @param {string} props.searchQuery - 搜索关键词（可选）
- * @param {string} props.animationKey - 动画key（用于触发AnimatePresence，通常等于tab）
+ * @param {string} props.tab - 当前标签页（无搜索时筛选用）
+ * @param {string} props.searchQuery - 搜索关键词；≥2 字时跨全站搜索
+ * @param {string} props.animationKey - 动画 key（通常等于 tab）
  */
 function EquipmentList({ tab, searchQuery = '', animationKey }) {
   const navigate = useNavigate()
@@ -58,23 +58,29 @@ function EquipmentList({ tab, searchQuery = '', animationKey }) {
     equipmentsRef.current = equipments
   }, [equipments])
 
+  // 有搜索词且≥2字时，跨所有标签页搜索；否则只查当前标签页
+  const isSearching = !!(searchQuery && searchQuery.trim().length >= 2)
+
   // 获取装备数据的函数（提取出来，可以在其他地方调用）
   const fetchEquipments = async () => {
       setLoading(true)
       setError(null)
 
       try {
-        // 构建查询 - 包含order字段以便调试
         let query = supabase
           .from('equipments')
           .select('id, name, summary, thumbnail_url, tags, order, is_featured')
-          .eq('tab', tab)
-          .order('order', { ascending: true })
 
-        // 如果有搜索关键词（至少2个字符），添加过滤
-        if (searchQuery && searchQuery.trim().length >= 2) {
+        if (isSearching) {
+          // 跨所有标签页搜索：不加 .eq('tab')，只按关键词过滤，按 tab 再 order 排序
           const searchTerm = `%${searchQuery.trim()}%`
-          query = query.or(`name.ilike.${searchTerm},summary.ilike.${searchTerm}`)
+          query = query
+            .or(`name.ilike.${searchTerm},summary.ilike.${searchTerm}`)
+            .order('tab', { ascending: true })
+            .order('order', { ascending: true })
+        } else {
+          // 无搜索或不足2字：只查当前标签页
+          query = query.eq('tab', tab).order('order', { ascending: true })
         }
 
         const { data, error: queryError } = await query
@@ -86,10 +92,10 @@ function EquipmentList({ tab, searchQuery = '', animationKey }) {
         }
 
         let list = data || []
-        console.log(`📥 [${tab}] 从数据库获取的装备（按order排序）:`, list.map((eq) => ({ id: eq.id, name: eq.name, order: eq.order })))
+        console.log(`📥 ${isSearching ? '全标签搜索' : `[${tab}]`} 装备:`, list.map((eq) => ({ id: eq.id, name: eq.name, order: eq.order })))
 
-        // 为了展示效果：在海军板块额外插入“山东舰”和“辽宁舰”示例项（仅本地预览用）
-        if (tab === 'navy') {
+        // 山东舰/辽宁舰 mock：仅在海军且未跨标签搜索时插入
+        if (tab === 'navy' && !isSearching) {
           const hasShandong = list.some((item) => item.name === '山东舰')
           const hasLiaoning = list.some((item) => item.name === '辽宁舰')
 
@@ -271,10 +277,10 @@ function EquipmentList({ tab, searchQuery = '', animationKey }) {
           </div>
         )}
 
-        {/* 正常渲染装备列表（单列纵向布局） */}
+        {/* 正常渲染装备列表（单列纵向布局）；跨标签搜索时禁用拖动 */}
         {!loading && !error && equipments.length > 0 && (
           <>
-            {isAdmin ? renderSortableList() : renderNormalList()}
+            {isAdmin && !isSearching ? renderSortableList() : renderNormalList()}
           </>
         )}
       </motion.div>

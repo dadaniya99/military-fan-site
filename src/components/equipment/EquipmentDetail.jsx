@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/store/authStore'
+import { PRESET_FIELDS } from '@/utils/constants'
 
 /**
  * EquipmentDetail 组件 - 装备详情页
@@ -19,11 +20,13 @@ function EquipmentDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const isAdmin = useAuthStore((s) => s.isAdmin)
-  
+
   // 状态管理
   const [equipment, setEquipment] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   // 获取装备详情数据
   useEffect(() => {
@@ -70,6 +73,44 @@ function EquipmentDetail() {
     } else {
       navigate(-1)
     }
+  }
+
+  // 删除装备
+  const handleDelete = async () => {
+    if (!equipment) return
+
+    setDeleting(true)
+    try {
+      const { error: deleteError } = await supabase
+        .from('equipments')
+        .delete()
+        .eq('id', id)
+
+      if (deleteError) throw deleteError
+
+      // 删除成功，跳转回对应标签页列表
+      alert('删除成功')
+      navigate(`/${equipment.tab}`)
+    } catch (err) {
+      console.error('删除装备失败:', err)
+      alert('删除失败：' + err.message)
+    } finally {
+      setDeleting(false)
+      setShowDeleteConfirm(false)
+    }
+  }
+
+  // 获取字段ID对应的中文名称
+  const getFieldName = (fieldId) => {
+    const allFields = [
+      ...PRESET_FIELDS.common,
+      ...PRESET_FIELDS.airforce,
+      ...PRESET_FIELDS.navy,
+      ...PRESET_FIELDS.army,
+      ...PRESET_FIELDS.rocket,
+    ]
+    const field = allFields.find(f => f.id === fieldId)
+    return field?.name || fieldId
   }
 
   // 根据装备所属军种获取主题色
@@ -130,12 +171,20 @@ function EquipmentDetail() {
             <span>返回列表</span>
           </button>
           {isAdmin && (
-            <button
-              onClick={() => navigate(`/equipment/${id}/edit`)}
-              className="px-4 py-2 bg-military-green text-white rounded-lg hover:opacity-90 transition-opacity text-sm font-medium"
-            >
-              ✏️ 编辑装备
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowDeleteConfirm(true)}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm font-medium"
+              >
+                🗑️ 删除装备
+              </button>
+              <button
+                onClick={() => navigate(`/equipment/${id}/edit`)}
+                className="px-4 py-2 bg-military-green text-white rounded-lg hover:opacity-90 transition-opacity text-sm font-medium"
+              >
+                ✏️ 编辑装备
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -204,7 +253,7 @@ function EquipmentDetail() {
                 {Object.entries(equipment.basic_info).map(([key, value]) => (
                   value && (
                     <div key={key} className="flex">
-                      <span className="font-medium w-32 text-gray-700 shrink-0">{key}:</span>
+                      <span className="font-medium w-32 text-gray-700 shrink-0">{getFieldName(key)}:</span>
                       <span className="text-gray-600">{value}</span>
                     </div>
                   )
@@ -271,6 +320,43 @@ function EquipmentDetail() {
           <div className="h-8"></div>
         </motion.div>
       </div>
+
+      {/* 删除确认对话框 */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <motion.div
+            className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.2 }}
+          >
+            <h3 className="text-xl font-bold text-gray-800 mb-4">
+              ⚠️ 确认删除
+            </h3>
+            <p className="text-gray-600 mb-6">
+              确定要删除装备「<span className="font-semibold text-military-green">{equipment?.name}</span>」吗？
+              <br />
+              <span className="text-red-500 font-medium">此操作不可恢复！</span>
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deleting}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {deleting ? '删除中...' : '确认删除'}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </motion.div>
   )
 }

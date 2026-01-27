@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '@/services/supabase'
 import RichTextEditor from './RichTextEditor'
 import ImageUpload from './ImageUpload'
-import { TABS } from '@/utils/constants'
+import { TABS, PRESET_FIELDS } from '@/utils/constants'
 
 /**
  * AddEquipmentForm 组件 - 添加/编辑装备表单
@@ -35,11 +35,34 @@ function AddEquipmentForm({ equipmentId: propEquipmentId, isEditMode: propIsEdit
     content: '',
     tags: [],
     is_featured: false,
+    basic_info: {}, // 基础信息卡片数据
   })
 
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(isEditMode)
   const [error, setError] = useState(null)
+
+  // 获取当前标签页的预设字段
+  const getCurrentTabFields = () => {
+    const tabFieldMap = {
+      'navy': PRESET_FIELDS.navy,
+      'air-force': PRESET_FIELDS.airforce,
+      'army': PRESET_FIELDS.army,
+      'rocket-force': PRESET_FIELDS.rocket,
+    }
+    return [...PRESET_FIELDS.common, ...(tabFieldMap[formData.tab] || [])]
+  }
+
+  // 更新基础信息字段
+  const updateBasicInfo = (fieldId, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      basic_info: {
+        ...prev.basic_info,
+        [fieldId]: value,
+      },
+    }))
+  }
 
   // 加载装备数据（编辑模式）
   useEffect(() => {
@@ -68,6 +91,7 @@ function AddEquipmentForm({ equipmentId: propEquipmentId, isEditMode: propIsEdit
             content: data.content || '',
             tags: Array.isArray(data.tags) ? data.tags : [],
             is_featured: !!data.is_featured,
+            basic_info: data.basic_info || {},
           })
         }
       } catch (err) {
@@ -132,6 +156,7 @@ function AddEquipmentForm({ equipmentId: propEquipmentId, isEditMode: propIsEdit
             content: formData.content,
             tags: formData.tags,
             is_featured: formData.is_featured,
+            basic_info: formData.basic_info,
             updated_at: new Date().toISOString(),
           })
           .eq('id', equipmentId)
@@ -160,6 +185,7 @@ function AddEquipmentForm({ equipmentId: propEquipmentId, isEditMode: propIsEdit
             content: formData.content,
             tags: formData.tags,
             is_featured: formData.is_featured,
+            basic_info: formData.basic_info,
             order: nextOrder,
           })
           .select()
@@ -274,6 +300,33 @@ function AddEquipmentForm({ equipmentId: propEquipmentId, isEditMode: propIsEdit
           <label htmlFor="is_featured" className="text-sm font-medium text-gray-700 cursor-pointer">
             ⭐ 设为精选装备（在首页Hero区轮播展示）
           </label>
+        </div>
+
+        {/* 基础信息卡片 */}
+        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+          <label className="block text-sm font-medium text-gray-700 mb-3">
+            📋 基础信息 <span className="text-gray-500 font-normal">（选填）</span>
+          </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {getCurrentTabFields().map((field) => (
+              <div key={field.id}>
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  {field.name}
+                </label>
+                <input
+                  type="text"
+                  value={formData.basic_info[field.id] || ''}
+                  onChange={(e) => updateBasicInfo(field.id, e.target.value)}
+                  placeholder={`请输入${field.name}`}
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-military-green focus:border-transparent outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={saving}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 mt-2">
+            💡 提示：这些信息将显示在详情页的"基础信息"卡片中
+          </p>
         </div>
 
         {/* 缩略图上传 */}

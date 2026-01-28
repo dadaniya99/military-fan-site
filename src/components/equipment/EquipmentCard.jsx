@@ -23,7 +23,7 @@ function EquipmentCard({ equipment, onClick, isDragging = false, dragHandleProps
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all duration-200 hover:scale-105 cursor-pointer ${
+      className={`relative rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all duration-200 hover:scale-[1.03] cursor-pointer ${
         isDragging ? 'opacity-50' : ''
       }`}
     >
@@ -50,11 +50,11 @@ function EquipmentCard({ equipment, onClick, isDragging = false, dragHandleProps
         <img
           src={cardImage}
           alt={name}
-          className="w-full h-40 object-cover"
+          className="w-full h-36 object-cover"
           loading="lazy"
         />
       ) : (
-        <div className="w-full h-40 bg-gray-300 flex items-center justify-center">
+        <div className="w-full h-36 bg-gray-300 flex items-center justify-center">
           <span className="text-gray-400 text-5xl">🎖️</span>
         </div>
       )}

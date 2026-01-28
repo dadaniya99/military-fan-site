@@ -74,7 +74,7 @@ function HomePage() {
             {/* 装备列表（可滚动）- 添加containerRef用于滚动位置记忆 */}
             <div
               ref={containerRef}
-              className="flex-1 overflow-y-auto pr-2"
+              className="flex-1 overflow-y-auto px-3"
             >
               <EquipmentList
                 tab={currentTab}

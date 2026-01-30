@@ -104,7 +104,7 @@ src/
 
 ## 📦 部署
 
-### Vercel部署（推荐）
+### Vercel 部署（推荐）
 
 1. Fork本项目到你的GitHub账号
 2. 访问 [Vercel](https://vercel.com) 并登录
@@ -113,6 +113,28 @@ src/
    - `VITE_SUPABASE_URL`: 你的Supabase项目URL
    - `VITE_SUPABASE_ANON_KEY`: 你的Supabase匿名密钥
 5. 点击 "Deploy" 开始部署
+
+### 腾讯云 COS + CDN 部署（国内访问优化）
+
+适合需要在国内快速访问的场景。
+
+**快速开始：**
+
+```bash
+# 1. 安装依赖（包含腾讯云 SDK）
+npm install
+
+# 2. 配置环境变量
+cp .env.example .env
+# 编辑 .env 文件，填写腾讯云配置
+
+# 3. 一键构建并部署
+npm run build:deploy
+```
+
+**详细文档：**
+
+查看 [腾讯云部署指南](./docs/DEPLOY_TENCENT.md) 了解完整的配置步骤。
 
 ### 手动部署
 

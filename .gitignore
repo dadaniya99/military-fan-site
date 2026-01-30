@@ -28,3 +28,13 @@ dist-ssr
 .env.local
 .env.production.local
 .env.development.local
+
+# Tencent Cloud config (contains sensitive information)
+tencent.config.js
+
+pics/no01.png
+pics/no02.png
+pics/no03.png
+pics/no04.png
+pics/no05.png
+pics/no06.png

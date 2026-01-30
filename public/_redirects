@@ -1,0 +1,3 @@
+# SPA 路由配置
+# 将所有请求重定向到 index.html
+/*    /index.html   200
